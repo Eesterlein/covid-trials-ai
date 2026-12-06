@@ -86,6 +86,10 @@ def verify_turnstile(token, ip):
     try:
         r = httpx.post("https://challenges.cloudflare.com/turnstile/v0/siteverify",
                        data={"secret": TURNSTILE_SECRET, "response": token, "remoteip": ip}, timeout=10)
-        return bool(r.json().get("success"))
-    except httpx.HTTPError:
+        result = r.json()
+        if not result.get("success"):
+            print("turnstile rejected:", r.status_code, result.get("error-codes"), flush=True)
+        return bool(result.get("success"))
+    except httpx.HTTPError as e:
+        print("turnstile request failed:", repr(e)[:300], flush=True)
         return False
